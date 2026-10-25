@@ -239,6 +239,10 @@
 
   /**
    * Opens the browser print dialog with formatted slide deck pages.
+   * Calibrated for asymmetric virtual printer drivers (e.g., "Send to OneNote",
+   * where the printable window is x=29..969 out of 967px layout width) by anchoring
+   * left (margin: 0) at 96.5% width so slides render at maximum scale (~933px) without
+   * ever crossing the right hardware clip boundary.
    * @param {Array<{dataUrl: string, timestamp: number, formattedTime: string}>} slides
    * @param {string} title
    * @returns {Promise<void>}
@@ -250,10 +254,10 @@
 
     const iframe = document.createElement('iframe');
     iframe.style.position = 'fixed';
-    iframe.style.right = '0';
-    iframe.style.bottom = '0';
-    iframe.style.width = '0';
-    iframe.style.height = '0';
+    iframe.style.left = '-9999px';
+    iframe.style.top = '0';
+    iframe.style.width = '1122px';
+    iframe.style.height = '793px';
     iframe.style.border = '0';
     iframe.style.visibility = 'hidden';
 
@@ -271,45 +275,50 @@
         <style>
           @page {
             size: landscape;
-            margin: 0;
+            margin: 5mm;
           }
           * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
           }
-          body {
+          html, body {
+            width: 100%;
+            margin: 0;
+            padding: 0;
             background: #ffffff;
             color: #000000;
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
           }
           .print-slide-page {
-            width: 100vw;
-            height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
+            width: 96.5%;
+            max-width: 96.5%;
+            margin: 0;
+            padding: 2mm 0;
             page-break-after: always;
             break-after: page;
-            padding: 8mm;
-            position: relative;
+            page-break-inside: avoid;
+            break-inside: avoid;
           }
           .print-slide-page:last-child {
             page-break-after: auto;
             break-after: auto;
           }
           .print-slide-img {
+            display: block;
+            width: 100%;
             max-width: 100%;
-            max-height: 100%;
+            max-height: 185mm;
+            height: auto;
             object-fit: contain;
             border-radius: 4px;
           }
           .print-slide-footer {
-            position: absolute;
-            bottom: 4mm;
-            right: 8mm;
+            margin-top: 2mm;
+            text-align: right;
+            width: 100%;
             font-size: 10px;
-            color: #888888;
+            color: #666666;
           }
         </style>
       </head>

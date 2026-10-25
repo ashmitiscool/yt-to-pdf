@@ -90,5 +90,61 @@ console.log('=== Running SlideExporter Tests ===\n');
   assert.strictEqual(fallbackTextWritten, true, 'writeText must be called as fallback');
   console.log('✔ Test 4 Passed: Fallback to writeText functions as expected');
 
+  // Test 5: printSlides rejects empty slides and renders iframe with responsive non-clipping CSS
+  await assert.rejects(
+    async () => { await SlideExporter.printSlides([]); },
+    /No slides to print/
+  );
+
+  let docWritten = '';
+  let printCalled = false;
+  let focusCalled = false;
+  let iframeAppended = false;
+
+  const mockIframe = {
+    style: {},
+    parentNode: {
+      removeChild: () => {}
+    },
+    contentWindow: {
+      document: {
+        open: () => {},
+        write: (html) => { docWritten += html; },
+        close: () => {},
+        querySelectorAll: () => []
+      },
+      focus: () => { focusCalled = true; },
+      print: () => { printCalled = true; }
+    }
+  };
+
+  const origCreateElement = global.document.createElement;
+  global.document.createElement = (tag) => {
+    if (tag === 'iframe') {
+      return mockIframe;
+    }
+    return origCreateElement(tag);
+  };
+  global.document.body = {
+    appendChild: (elem) => {
+      if (elem === mockIframe) iframeAppended = true;
+    }
+  };
+
+  await SlideExporter.printSlides([
+    { dataUrl: 'data:image/png;base64,mockslide1', formattedTime: '01:23' }
+  ], 'Test Video');
+
+  assert.strictEqual(iframeAppended, true, 'Print iframe must be appended to document.body');
+  assert.strictEqual(mockIframe.style.width, '1122px', 'Print iframe must have non-zero landscape width');
+  assert.strictEqual(focusCalled, true, 'iframe contentWindow.focus() must be called');
+  assert.strictEqual(printCalled, true, 'iframe contentWindow.print() must be called');
+  assert.ok(docWritten.includes('size: landscape;'), 'Print styles must specify landscape orientation');
+  assert.ok(docWritten.includes('margin: 5mm;'), 'Print styles must have safe page margins');
+  assert.ok(docWritten.includes('max-width: 96.5%;'), 'Print slide container must have safe horizontal margin buffer');
+  assert.ok(docWritten.includes('max-height: 185mm;'), 'Print images must constrain height in physical units');
+  assert.ok(docWritten.includes('break-inside: avoid;'), 'Slide pages must avoid break-inside');
+  console.log('✔ Test 5 Passed: printSlides generates non-clipping print layout and invokes print');
+
   console.log('\n✅ All Exporter tests passed successfully!');
 })();

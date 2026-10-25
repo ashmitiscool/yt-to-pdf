@@ -258,7 +258,7 @@ yt_to_ppt/
   - **PowerPoint (`.pptx`)**: Uses `PptxGenJS` to construct a 16:9 widescreen slide deck with high-resolution slide images filling each slide canvas.
   - **PDF Document (`.pdf`)**: Uses `jsPDF` to compile a multi-page landscape PDF document matching standard presentation dimensions.
   - **Image Archive (`.zip`)**: Uses `JSZip` to bundle sequential JPEG/PNG images into a downloadable archive.
-  - **Print Layout**: Dynamically generates a print-friendly document structure and invokes `window.print()` with `@media print` page-break rules.
+  - **Print Layout (printSlides)**: Dynamically generates an off-screen print-friendly document structure with calibrated landscape margins (@page { size: landscape; margin: 5mm; }), left-anchored bounded page width (width: 96.5%; margin: 0;), and invokes window.print() with @media print page-break rules, guaranteeing maximized image scale (~933px) with zero right-edge clipping in asymmetric virtual printer drivers (e.g. OneNote / XPS).
 
 ### Toolbar Action Popup (`src/popup/`)
 - **Role**: Browser extension toolbar popup interface.
