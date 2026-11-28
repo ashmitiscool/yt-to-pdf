@@ -50,7 +50,12 @@ const DEFAULT_SETTINGS = {
     deck: true
   },
   captureMode: 'final_only',
-  sensitivity: 'medium'
+  sensitivity: 'medium',
+  print: {
+    layout: '1_per_page',
+    marginMode: 'borderless',
+    showFooter: false
+  }
 };
 
 function resolveSettings(stored = {}, legacy = {}) {
@@ -60,6 +65,10 @@ function resolveSettings(stored = {}, legacy = {}) {
     icons: {
       ...DEFAULT_SETTINGS.icons,
       ...(stored.icons || {})
+    },
+    print: {
+      ...DEFAULT_SETTINGS.print,
+      ...(stored.print || {})
     }
   };
 
@@ -253,6 +262,34 @@ function computeButtonDisplay(icons = {}) {
     assert.strictEqual(snapEl.style.display, 'inline-flex');
 
     console.log('✔ Test 7 Passed: DOM element ytsnip-hidden class toggles and sets display with !important priority');
+  }
+
+  // Test 8: Print preferences defaults, persistence, and partial merge + options.html/options.js contract
+  {
+    const fs = require('fs');
+    const path = require('path');
+    const optionsHtml = fs.readFileSync(path.join(__dirname, '..', 'src', 'options', 'options.html'), 'utf8');
+    const optionsJs = fs.readFileSync(path.join(__dirname, '..', 'src', 'options', 'options.js'), 'utf8');
+
+    assert.ok(optionsHtml.includes('id="select-print-layout"'), 'options.html must contain print layout selector');
+    assert.ok(optionsHtml.includes('id="select-print-margins"'), 'options.html must contain print margins selector');
+    assert.ok(optionsHtml.includes('id="toggle-print-footer"'), 'options.html must contain print footer toggle');
+    assert.ok(optionsJs.includes('select-print-layout'), 'options.js must wire print layout selector');
+    assert.ok(optionsJs.includes('select-print-margins'), 'options.js must wire print margins selector');
+    assert.ok(optionsJs.includes('toggle-print-footer'), 'options.js must wire print footer toggle');
+
+    const defaults = resolveSettings({});
+    assert.deepStrictEqual(defaults.print, {
+      layout: '1_per_page',
+      marginMode: 'borderless',
+      showFooter: false
+    }, 'Default print settings must use borderless 1_per_page without footer');
+
+    const partial = resolveSettings({ print: { layout: '2_per_page' } });
+    assert.strictEqual(partial.print.layout, '2_per_page');
+    assert.strictEqual(partial.print.marginMode, 'borderless');
+    assert.strictEqual(partial.print.showFooter, false);
+    console.log('✔ Test 8 Passed: Print & OneNote settings controls and defaults are properly wired');
   }
 
   console.log('\n✅ All Extension Settings & Options tests passed successfully!');

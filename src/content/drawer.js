@@ -641,7 +641,16 @@
         } else if (type === 'pdf') {
           await exporter.exportToPDF(selectedSlides, title);
         } else if (type === 'print') {
-          await exporter.printSlides(selectedSlides, title);
+          let printOptions = {};
+          if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
+            try {
+              const res = await chrome.storage.local.get(['ytsnip_settings']);
+              if (res && res.ytsnip_settings && res.ytsnip_settings.print) {
+                printOptions = res.ytsnip_settings.print;
+              }
+            } catch (e) {}
+          }
+          await exporter.printSlides(selectedSlides, title, printOptions);
         } else if (type === 'zip') {
           await exporter.exportToZIP(selectedSlides, title);
         }

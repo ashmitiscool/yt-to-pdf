@@ -237,64 +237,122 @@
     return await writeBlobToClipboard(blob, canvas.toDataURL('image/png'));
   }
 
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
   /**
-   * Opens the browser print dialog with formatted slide deck pages.
-   * Calibrated for asymmetric virtual printer drivers (e.g., "Send to OneNote",
-   * where the printable window is x=29..969 out of 967px layout width) by anchoring
-   * left (margin: 0) at 96.5% width so slides render at maximum scale (~933px) without
-   * ever crossing the right hardware clip boundary.
-   * @param {Array<{dataUrl: string, timestamp: number, formattedTime: string}>} slides
-   * @param {string} title
-   * @returns {Promise<void>}
+   * Builds the print document HTML for the given slides and print preferences.
+   * Designed to minimize white borders across virtual printers (e.g., OneNote)
+   * and PDF exports without clipping slide content.
+   *
+   * @param {Array<{dataUrl: string, timestamp?: number, formattedTime?: string}>} slides
+   * @param {string} [title]
+   * @param {{layout?: '1_per_page'|'2_per_page', marginMode?: 'borderless'|'legacy_safe'|'browser', showFooter?: boolean}} [options]
+   * @returns {string}
    */
-  async function printSlides(slides, title = 'YouTube Presentation') {
-    if (!slides || slides.length === 0) {
-      throw new Error('No slides to print');
+  function buildPrintDocumentHtml(slides, title = 'YouTube Presentation', options = {}) {
+    const cleanTitle = escapeHtml(sanitizeFilename(title));
+    const layout = options && options.layout === '2_per_page' ? '2_per_page' : '1_per_page';
+    const marginMode = (options && (options.marginMode === 'legacy_safe' || options.marginMode === 'browser'))
+      ? options.marginMode
+      : 'borderless';
+    const showFooter = Boolean(options && options.showFooter === true);
+    const isPortrait = layout === '2_per_page';
+
+    let pageMarginCss = 'margin: 0;';
+    if (marginMode === 'legacy_safe') {
+      // Exact measured ImageableArea hardware margins of legacy "Send to Microsoft OneNote 16 Driver"
+      // Landscape Letter: T=28px (7.41mm), R=56px (14.82mm), B=44px (11.64mm), L=24px (6.35mm)
+      // Portrait Letter:  T=36px (9.53mm), R=28px (7.41mm),  B=28px (7.41mm),  L=36px (9.53mm)
+      pageMarginCss = isPortrait
+        ? 'margin: 9.6mm 7.5mm 7.5mm 9.6mm;'
+        : 'margin: 7.5mm 15mm 12mm 6.5mm;';
+    } else if (marginMode === 'browser') {
+      pageMarginCss = '';
     }
 
-    const iframe = document.createElement('iframe');
-    iframe.style.position = 'fixed';
-    iframe.style.left = '-9999px';
-    iframe.style.top = '0';
-    iframe.style.width = '1122px';
-    iframe.style.height = '793px';
-    iframe.style.border = '0';
-    iframe.style.visibility = 'hidden';
+    let pagesHtml = '';
+    if (isPortrait) {
+      const chunks = [];
+      for (let i = 0; i < slides.length; i += 2) {
+        chunks.push(slides.slice(i, i + 2).map((s, offset) => ({ slide: s, idx: i + offset })));
+      }
+      pagesHtml = chunks.map((chunk) => `
+        <div class="print-slide-page">
+          ${chunk.map(({ slide, idx }) => `
+            <div class="print-slide-slot">
+              <img class="print-slide-img" src="${slide.dataUrl}" alt="Slide ${idx + 1}" />
+              ${showFooter ? `<div class="print-slide-footer">Slide ${idx + 1} (${escapeHtml(slide.formattedTime || '00:00')})</div>` : ''}
+            </div>
+          `).join('')}
+        </div>
+      `).join('');
+    } else {
+      pagesHtml = slides.map((s, idx) => `
+        <div class="print-slide-page">
+          <img class="print-slide-img" src="${s.dataUrl}" alt="Slide ${idx + 1}" />
+          ${showFooter ? `<div class="print-slide-footer">Slide ${idx + 1} (${escapeHtml(s.formattedTime || '00:00')})</div>` : ''}
+        </div>
+      `).join('');
+    }
 
-    document.body.appendChild(iframe);
-
-    const doc = iframe.contentWindow.document;
-    const cleanTitle = sanitizeFilename(title);
-
-    doc.open();
-    doc.write(`
-      <!DOCTYPE html>
-      <html>
-      <head>
-        <title>${cleanTitle} - Slides</title>
-        <style>
-          @page {
-            size: landscape;
-            margin: 5mm;
-          }
-          * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-          }
-          html, body {
-            width: 100%;
-            margin: 0;
-            padding: 0;
-            background: #ffffff;
-            color: #000000;
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
-          }
+    const layoutCss = isPortrait
+      ? `
           .print-slide-page {
-            width: 96.5%;
-            max-width: 96.5%;
-            margin: 0;
-            padding: 2mm 0;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 1.5mm;
+            position: relative;
+            page-break-after: always;
+            break-after: page;
+            page-break-inside: avoid;
+            break-inside: avoid;
+          }
+          .print-slide-page:last-child {
+            page-break-after: auto;
+            break-after: auto;
+          }
+          .print-slide-slot {
+            width: 100%;
+            max-height: calc(50% - 0.75mm);
+            flex: 0 1 auto;
+            min-height: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+          }
+          .print-slide-img {
+            display: block;
+            width: 100%;
+            height: auto;
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            border-radius: 0;
+          }
+      `
+      : `
+          .print-slide-page {
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
             page-break-after: always;
             break-after: page;
             page-break-inside: avoid;
@@ -307,31 +365,94 @@
           .print-slide-img {
             display: block;
             width: 100%;
+            height: 100%;
             max-width: 100%;
-            max-height: 185mm;
-            height: auto;
+            max-height: 100%;
             object-fit: contain;
-            border-radius: 4px;
+            border-radius: 0;
           }
+      `;
+
+    const footerCss = showFooter
+      ? `
           .print-slide-footer {
-            margin-top: 2mm;
-            text-align: right;
-            width: 100%;
-            font-size: 10px;
+            position: absolute;
+            right: 2mm;
+            bottom: 1mm;
+            font-size: 9px;
+            line-height: 1;
             color: #666666;
           }
+      `
+      : '';
+
+    return `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <title>${cleanTitle} - Slides</title>
+        <style>
+          @page {
+            size: ${isPortrait ? 'portrait' : 'landscape'};
+            ${pageMarginCss}
+          }
+          * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+          }
+          html, body {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            background: #ffffff;
+            color: #000000;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+          }
+          ${layoutCss}
+          ${footerCss}
         </style>
       </head>
       <body>
-        ${slides.map((s, idx) => `
-          <div class="print-slide-page">
-            <img class="print-slide-img" src="${s.dataUrl}" alt="Slide ${idx + 1}" />
-            <div class="print-slide-footer">Slide ${idx + 1} (${s.formattedTime || '00:00'})</div>
-          </div>
-        `).join('')}
+        ${pagesHtml}
       </body>
       </html>
-    `);
+    `;
+  }
+
+  /**
+   * Opens the browser print dialog with border-minimized formatted slide deck pages.
+   * Supports full-bleed 1-slide-per-page landscape or compact 2-slides-per-page portrait
+   * layouts, plus borderless, legacy OneNote safe, or browser-controlled margin modes.
+   * @param {Array<{dataUrl: string, timestamp: number, formattedTime: string}>} slides
+   * @param {string} [title]
+   * @param {{layout?: '1_per_page'|'2_per_page', marginMode?: 'borderless'|'legacy_safe'|'browser', showFooter?: boolean}} [options]
+   * @returns {Promise<void>}
+   */
+  async function printSlides(slides, title = 'YouTube Presentation', options = {}) {
+    if (!slides || slides.length === 0) {
+      throw new Error('No slides to print');
+    }
+
+    const isPortrait = options && options.layout === '2_per_page';
+
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'fixed';
+    iframe.style.left = '-9999px';
+    iframe.style.top = '0';
+    iframe.style.width = isPortrait ? '793px' : '1122px';
+    iframe.style.height = isPortrait ? '1122px' : '793px';
+    iframe.style.border = '0';
+    iframe.style.visibility = 'hidden';
+
+    document.body.appendChild(iframe);
+
+    const doc = iframe.contentWindow.document;
+    const html = buildPrintDocumentHtml(slides, title, options);
+
+    doc.open();
+    doc.write(html);
     doc.close();
 
     // Wait for all slide images in iframe to finish loading
@@ -349,15 +470,27 @@
     // Let the renderer finish painting
     await new Promise(r => setTimeout(r, 200));
 
-    iframe.contentWindow.focus();
-    iframe.contentWindow.print();
-
-    // Clean up iframe
-    setTimeout(() => {
+    let cleanedUp = false;
+    const cleanupIframe = () => {
+      if (cleanedUp) return;
+      cleanedUp = true;
       if (iframe.parentNode) {
         iframe.parentNode.removeChild(iframe);
       }
-    }, 15000);
+    };
+
+    if (typeof iframe.contentWindow.addEventListener === 'function') {
+      iframe.contentWindow.addEventListener('afterprint', cleanupIframe, { once: true });
+    }
+
+    iframe.contentWindow.focus();
+    iframe.contentWindow.print();
+
+    // Fallback cleanup in case afterprint does not fire
+    const cleanupTimer = setTimeout(cleanupIframe, 60000);
+    if (cleanupTimer && typeof cleanupTimer.unref === 'function') {
+      cleanupTimer.unref();
+    }
   }
 
   const SlideExporter = {
@@ -365,6 +498,7 @@
     exportToPPTX,
     exportToPDF,
     exportToZIP,
+    buildPrintDocumentHtml,
     printSlides,
     copySlideToClipboard,
     copyVideoFrameToClipboard

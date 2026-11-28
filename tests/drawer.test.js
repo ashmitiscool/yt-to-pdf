@@ -774,5 +774,36 @@ global.chrome = {
     delete global.document;
   }
 
+  // Test 21: exportDeck('print') forwards saved print settings to SlideExporter.printSlides
+  {
+    const printDrawer = new SlideDrawer();
+    printDrawer.videoId = 'print_vid';
+    printDrawer.videoTitle = 'Print Test Deck';
+    printDrawer.addSlide({ id: 'p1', timestamp: 1, formattedTime: '00:01', dataUrl: 'data:image/jpeg;base64,p1' }, false);
+
+    storageData['ytsnip_settings'] = {
+      print: {
+        layout: '2_per_page',
+        marginMode: 'legacy_safe',
+        showFooter: true
+      }
+    };
+
+    let receivedPrintOptions = null;
+    global.SlideExporter = {
+      printSlides: async (slides, title, options) => {
+        receivedPrintOptions = options;
+      }
+    };
+
+    await printDrawer.exportDeck('print');
+    assert.deepStrictEqual(receivedPrintOptions, {
+      layout: '2_per_page',
+      marginMode: 'legacy_safe',
+      showFooter: true
+    }, 'exportDeck("print") must pass persisted ytsnip_settings.print options to SlideExporter.printSlides');
+    console.log('✔ Test 21 Passed: exportDeck("print") forwards saved print preferences to printSlides');
+  }
+
   console.log('\n✅ All Drawer Selection & Lightbox Zoom tests passed successfully!');
 })();

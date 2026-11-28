@@ -14,7 +14,12 @@
       deck: true
     },
     captureMode: 'final_only',
-    sensitivity: 'medium'
+    sensitivity: 'medium',
+    print: {
+      layout: '1_per_page',
+      marginMode: 'borderless',
+      showFooter: false
+    }
   };
 
   // DOM Elements
@@ -25,6 +30,9 @@
   const toggleIconDeck = document.getElementById('toggle-icon-deck');
   const selectCaptureMode = document.getElementById('select-capture-mode');
   const selectSensitivity = document.getElementById('select-sensitivity');
+  const selectPrintLayout = document.getElementById('select-print-layout');
+  const selectPrintMargins = document.getElementById('select-print-margins');
+  const togglePrintFooter = document.getElementById('toggle-print-footer');
   const btnReset = document.getElementById('btn-reset');
   const saveStatus = document.getElementById('save-status');
   const saveStatusText = document.getElementById('save-status-text');
@@ -56,6 +64,10 @@
         icons: {
           ...DEFAULT_SETTINGS.icons,
           ...(stored.icons || {})
+        },
+        print: {
+          ...DEFAULT_SETTINGS.print,
+          ...(stored.print || {})
         }
       };
 
@@ -86,6 +98,10 @@
     if (toggleIconDeck) toggleIconDeck.checked = settings.icons ? settings.icons.deck !== false : true;
     if (selectCaptureMode) selectCaptureMode.value = settings.captureMode || 'final_only';
     if (selectSensitivity) selectSensitivity.value = settings.sensitivity || 'medium';
+    const printCfg = settings.print || DEFAULT_SETTINGS.print;
+    if (selectPrintLayout) selectPrintLayout.value = printCfg.layout || '1_per_page';
+    if (selectPrintMargins) selectPrintMargins.value = printCfg.marginMode || 'borderless';
+    if (togglePrintFooter) togglePrintFooter.checked = !!printCfg.showFooter;
   }
 
   /**
@@ -101,7 +117,12 @@
         deck: toggleIconDeck ? toggleIconDeck.checked : true
       },
       captureMode: selectCaptureMode ? selectCaptureMode.value : 'final_only',
-      sensitivity: selectSensitivity ? selectSensitivity.value : 'medium'
+      sensitivity: selectSensitivity ? selectSensitivity.value : 'medium',
+      print: {
+        layout: selectPrintLayout ? selectPrintLayout.value : '1_per_page',
+        marginMode: selectPrintMargins ? selectPrintMargins.value : 'borderless',
+        showFooter: togglePrintFooter ? togglePrintFooter.checked : false
+      }
     };
   }
 
@@ -170,7 +191,10 @@
       toggleIconScan,
       toggleIconDeck,
       selectCaptureMode,
-      selectSensitivity
+      selectSensitivity,
+      selectPrintLayout,
+      selectPrintMargins,
+      togglePrintFooter
     ];
 
     inputs.forEach((input) => {

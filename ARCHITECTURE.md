@@ -258,7 +258,7 @@ yt_to_ppt/
   - **PowerPoint (`.pptx`)**: Uses `PptxGenJS` to construct a 16:9 widescreen slide deck with high-resolution slide images filling each slide canvas.
   - **PDF Document (`.pdf`)**: Uses `jsPDF` to compile a multi-page landscape PDF document matching standard presentation dimensions.
   - **Image Archive (`.zip`)**: Uses `JSZip` to bundle sequential JPEG/PNG images into a downloadable archive.
-  - **Print Layout (printSlides)**: Dynamically generates an off-screen print-friendly document structure with calibrated landscape margins (@page { size: landscape; margin: 5mm; }), left-anchored bounded page width (width: 96.5%; margin: 0;), and invokes window.print() with @media print page-break rules, guaranteeing maximized image scale (~933px) with zero right-edge clipping in asymmetric virtual printer drivers (e.g. OneNote / XPS).
+  - **Print Layout (`buildPrintDocumentHtml` / `printSlides`)**: Dynamically generates a border-minimized print document inside an off-screen iframe (cleaned up on `afterprint` with fallback timer) supporting two layouts (`1_per_page` landscape full-bleed `100vw × 100vh` `object-fit: contain` and `2_per_page` portrait stacked slides for minimal whitespace on default Letter paper), three margin modes (`borderless` `0mm` for `OneNote (Desktop) - Protected` / PDFs, `legacy_safe` calibrated to exact hardware `ImageableArea` margins of legacy `Send to Microsoft OneNote 16 Driver`, and `browser` delegating margins to Chrome's Print Preview dropdown), plus an optional non-shrinking absolute-positioned slide timestamp footer.
 
 ### Toolbar Action Popup (`src/popup/`)
 - **Role**: Browser extension toolbar popup interface.
@@ -270,7 +270,7 @@ yt_to_ppt/
 ### Extension Settings Page (`src/options/`)
 - **Role**: Full-page options and preference management interface opened in a dedicated browser tab (`chrome.runtime.openOptionsPage()`).
 - **Components**:
-  - `options.html`: Structured cards for Slide Capture & Clipboard behavior, YouTube Player Control Icons visibility toggles, Scanner Defaults (capture mode and sensitivity), and keyboard shortcuts guide.
+  - `options.html`: Structured cards for Slide Capture & Clipboard behavior, YouTube Player Control Icons visibility toggles, Scanner Defaults (capture mode and sensitivity), Print & OneNote Layout preferences (`layout`, `marginMode`, `showFooter` + OneNote setup tips), and keyboard shortcuts guide.
   - `options.css`: Dark-themed modern layout with toggle switch controls, responsive grid, and live synced indicators.
   - `options.js`: Reads and persists configuration (`ytsnip_settings`, `ytsnip_auto_copy_clipboard`, `ytsnip_capture_mode`) into `chrome.storage.local`, triggering instant live updates across active YouTube tabs.
 
@@ -486,6 +486,11 @@ interface ExtensionSettingsRecord {
   };
   captureMode?: 'final_only' | 'all_steps'; // Default scan capture mode (default: 'final_only')
   sensitivity?: 'low' | 'medium' | 'high';  // Default scan sensitivity (default: 'medium')
+  print?: {
+    layout: '1_per_page' | '2_per_page';                  // Print page layout (default: '1_per_page')
+    marginMode: 'borderless' | 'legacy_safe' | 'browser'; // Print margin strategy (default: 'borderless')
+    showFooter: boolean;                                  // Show slide number & timestamp footer (default: false)
+  };
 }
 ```
 

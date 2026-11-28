@@ -216,7 +216,81 @@
       </div>
     </section>
 
-    <!-- Section 4: Keyboard Shortcuts Reference -->
+    <!-- Section 4: Print & OneNote Layout -->
+    <section class="settings-card">
+      <div class="card-header">
+        <div class="card-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 6 2 18 2 18 9"></polyline>
+            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+            <rect x="6" y="14" width="12" height="8"></rect>
+          </svg>
+        </div>
+        <div>
+          <h2 class="card-title">Print &amp; OneNote Layout</h2>
+          <p class="card-desc">Minimize white borders and prevent clipping when printing to OneNote or PDF</p>
+        </div>
+      </div>
+
+      <div class="card-body">
+        <div class="setting-row">
+          <div class="setting-info">
+            <label class="setting-label" for="select-print-layout">Print Page Layout</label>
+            <p class="setting-help">
+              <strong>1 Slide / Page (Landscape)</strong> fills the entire printable sheet (best with <em>Legal</em> paper = ~7% border). <strong>2 Slides / Page (Portrait)</strong> stacks two 16:9 slides vertically to cut white space even on default <em>Letter</em> paper (~13% border).
+            </p>
+          </div>
+          <div class="setting-control">
+            <select class="settings-select" id="select-print-layout">
+              <option value="1_per_page" selected>1 Slide / Page (Landscape)</option>
+              <option value="2_per_page">2 Slides / Page (Portrait)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <label class="setting-label" for="select-print-margins">Print Margins</label>
+            <p class="setting-help">
+              <strong>Borderless (0mm)</strong> gives edge-to-edge output on <em>OneNote (Desktop) - Protected</em> and PDFs (on legacy <em>OneNote (Desktop)</em>, set Chrome Margins to <em>Minimum</em> or choose <strong>Legacy OneNote Safe</strong>).
+            </p>
+          </div>
+          <div class="setting-control">
+            <select class="settings-select" id="select-print-margins">
+              <option value="borderless" selected>Borderless (0mm)</option>
+              <option value="legacy_safe">Legacy OneNote Safe</option>
+              <option value="browser">Browser Controlled</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <label class="setting-label" for="toggle-print-footer">Show slide timestamp footer</label>
+            <p class="setting-help">
+              Displays a subtle <code>Slide N (MM:SS)</code> label in the bottom-right corner without shrinking the slide image. Off by default for cleanest full-bleed notes.
+            </p>
+          </div>
+          <div class="setting-control">
+            <label class="switch">
+              <input type="checkbox" id="toggle-print-footer">
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="print-tip-box">
+          <strong>OneNote Minimal-Border Setup (1-Time in Chrome Print Dialog):</strong>
+          <ul>
+            <li><strong>Best (1 slide/page, ~7% border, 0% left/right):</strong> Destination <code>OneNote (Desktop) - Protected</code> &bull; Paper size <code>Legal</code> &bull; Margins <code>Default</code>.</li>
+            <li><strong>On default Letter paper (~13% border):</strong> Switch layout above to <code>2 Slides / Page (Portrait)</code> with <code>OneNote (Desktop) - Protected</code>.</li>
+            <li><strong>Zero borders (0%):</strong> Export via <strong>PDF Document</strong> (true 16:9) and use OneNote's <code>Insert &rarr; File Printout</code>.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 5: Keyboard Shortcuts Reference -->
     <section class="settings-card">
       <div class="card-header">
         <div class="card-icon">
