@@ -129,7 +129,8 @@ yt_to_ppt/
 │   ├── yt-to-pdf-v1.1.0.zip
 │   ├── yt-to-pdf-v1.1.1.zip
 │   ├── yt-to-pdf-v1.2.0.zip
-│   └── yt-to-pdf-v1.2.1.zip
+│   ├── yt-to-pdf-v1.2.1.zip
+│   └── yt-to-pdf-v1.2.2.zip
 │
 ├── icons/                         # Extension icons in standard resolutions
 │   ├── icon16.png                 # 16x16 icon (favicon / context menus)

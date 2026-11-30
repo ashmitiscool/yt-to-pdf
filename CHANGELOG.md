@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.2.2] - 2026-11-30
+
+### Fixed
+- **Print Dialog White Borders & Right-Edge Clipping (`src/content/exporter.js`)**:
+  - Removed / significantly reduced white borders around printed slide pages when exporting through the browser print dialog (e.g., to OneNote or PDF) by introducing `buildPrintDocumentHtml` with `borderless` (`@page { margin: 0; }`) full-bleed `100vw × 100vh` containers and `object-fit: contain` image scaling.
+  - Fixed right-edge slide clipping on legacy virtual printers (`Send to Microsoft OneNote 16 Driver`) with calibrated hardware `ImageableArea` margin presets (`legacy_safe`) and off-screen print iframe lifecycle cleanup (`afterprint` listener + fallback timer).
+
+### Added
+- **Print & OneNote Layout Preferences (`src/options/`, `src/content/drawer.js`)**:
+  - Added a dedicated **Print & OneNote Layout** card in Extension Settings (`options.html`, `options.js`, `options.css`) allowing configuration of:
+    - **Print Page Layout**: `1_per_page` (landscape full-bleed, default) or `2_per_page` (portrait stacked slides for minimal whitespace on default Letter paper).
+    - **Print Margins**: `borderless` (`0mm`), `legacy_safe` (OneNote 16 driver-safe margins), or `browser` (Chrome Print Preview margin control).
+    - **Slide Timestamp Footer**: Optional non-shrinking absolute-positioned `Slide N (MM:SS)` footer (off by default for full-bleed printing).
+  - Wired `SlideDrawer.exportDeck("print")` to read saved `ytsnip_settings.print` preferences from `chrome.storage.local` and forward them to `SlideExporter.printSlides()`.
+- **Expanded Print & Options Test Coverage**:
+  - Added unit tests in `tests/exporter.test.js`, `tests/drawer.test.js`, and `tests/options.test.js` covering borderless/legacy/browser margin modes, 1-per-page & 2-per-page layouts, non-shrinking footers, and print preference forwarding.
+
+---
+
 ## [1.2.1] - 2026-10-24
 
 ### Refactored
